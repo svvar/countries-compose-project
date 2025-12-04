@@ -1,0 +1,41 @@
+version: '1.0'
+
+services:
+    db:
+        image: postgres:17.2-alpine
+        container_name: postgres_db
+        restart: always
+        environment:
+            POSTGRES_USER: postgres
+            POSTGRES_PASSWORD: best_password
+            POSTGRES_DB: countries_db
+        volumes:
+            - postgres_data:/var/lib/postgresql/data
+        healthcheck:
+            test: ["CMD-SHELL", "pg_isready -U postgres -d countries_db"]
+            interval: 5s
+            timeout: 5s
+            retries: 5
+
+    get_data:
+        build:
+            context: .
+            dockerfile: get_data/Dockerfile
+        environment:
+            - DATABASE_URL=postgres:best_password@db:5432/countries_db
+        depends_on:
+            db:
+                condition: service_healthy
+
+    print_data:
+        build:
+            context: .
+            dockerfile: print_data/Dockerfile
+        environment:
+            - DATABASE_URL=postgres:best_password@db:5432/countries_db
+        depends_on:
+            db:
+                condition: service_healthy
+
+volumes:
+    postgres_data:
